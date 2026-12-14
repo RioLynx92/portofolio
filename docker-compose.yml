@@ -1,0 +1,30 @@
+# Local development services.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (keeps the data)
+# Reset:  docker compose down -v     (DELETES the database data)
+#
+# Values like ${POSTGRES_USER} are read from the .env file next to this file.
+
+services:
+  db:
+    image: postgres:18                 # pinned major version, never "latest"
+    container_name: portofolio-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      # Only reachable from this computer (127.0.0.1), not from the network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ stores data under /var/lib/postgresql (not .../data).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
